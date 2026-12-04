@@ -1,0 +1,10 @@
+streamlit
+pandas
+numpy
+plotly
+openpyxl
+requests
+databricks-sql-connector
+scikit-learn
+xgboost
+joblib

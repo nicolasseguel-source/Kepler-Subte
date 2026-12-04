@@ -1,0 +1,26 @@
+[
+    {
+        "uuid": "baf3286d-c725-4090-8d8e-42b79231dc08",
+        "fecha": "2026-12-04",
+        "hora": "10:52:39",
+        "archivo": "Informacion_Guitarra_TC_P0_Zublin_312.xlsx",
+        "tipo": "Local",
+        "modelos": "['feedforward', 'mixed', 'xgboost', 'bayesian']"
+    },
+    {
+        "uuid": "272ed228-618d-4608-8921-48b567bbefb1",
+        "fecha": "2026-11-05",
+        "hora": "14:52:14",
+        "archivo": "Informacion_Guitarra_TC_P0_Zublin_312.xlsx",
+        "tipo": "Local",
+        "modelos": "['feedforward', 'mixed', 'xgboost', 'bayesian']"
+    },
+    {
+        "uuid": "a46f2a42-b6d9-471a-8c5c-c21d39a4df9a",
+        "fecha": "2026-11-04",
+        "hora": "01:18:14",
+        "archivo": "Informacion_Guitarra_TC_P0_Zublin_312.xlsx",
+        "tipo": "Local",
+        "modelos": "['feedforward', 'mixed', 'xgboost', 'bayesian']"
+    }
+]
