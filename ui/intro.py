@@ -160,6 +160,7 @@ def login_screen():
 def main_app():
     import local_infer
     import archivos_locales
+    import geologia
 
     CARPETA_APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ARCHIVO_HISTORIAL = os.path.join(CARPETA_APP, "historial_cargas_guitarra.json")
@@ -905,6 +906,8 @@ def main_app():
                 help="1 deja la predicción igual. 2 la duplica. 0.5 la reduce a la mitad.",
             )
         fig = go.Figure()
+        geo = st.session_state.get("geologia")
+        zonas = geologia.construir_zonas(geo) if isinstance(geo, pd.DataFrame) else []
         colores = {
             "feedforward": "#1f77b4",
             "mixed": "#ff7f0e",
@@ -947,6 +950,7 @@ def main_app():
                 momento = momento * factor
                 magnitud = parte["estimacion"].astype(float) + (2.0 / 3.0) * np.log10(factor)
                 nombre = str(modelo) if abs(factor - 1.0) < 0.005 else f"{modelo} ×{factor:.2f}"
+                hover_modelo = geologia.hover_geologia(geo, parte["n_disparo"])
                 if vista == "Magnitud del evento":
                     fig.add_trace(go.Scatter(
                         x=parte["n_disparo"],
@@ -954,6 +958,8 @@ def main_app():
                         mode="markers",
                         name=nombre,
                         marker=dict(size=6, opacity=0.8, color=color),
+                        text=hover_modelo,
+                        hovertemplate="%{text}<br>Magnitud %{y:.3f}<extra>" + nombre + "</extra>",
                     ))
                 elif vista == "Momento":
                     fig.add_trace(go.Scatter(
@@ -962,16 +968,21 @@ def main_app():
                         mode="markers",
                         name=nombre,
                         marker=dict(size=6, opacity=0.8, color=color),
+                        text=hover_modelo,
+                        hovertemplate="%{text}<br>Momento %{y:.3e}<extra>" + nombre + "</extra>",
                     ))
                 else:
                     acumulada = _serie_acumulada(parte["n_disparo"], momento)
                     if not acumulada.empty:
+                        hover_acum = geologia.hover_geologia(geo, acumulada["n"])
                         fig.add_trace(go.Scatter(
                             x=acumulada["n"],
                             y=acumulada["mo"],
                             mode="lines",
                             name=nombre,
                             line=dict(width=2, color=color),
+                            text=hover_acum,
+                            hovertemplate="%{text}<br>Acumulado %{y:.3e}<extra>" + nombre + "</extra>",
                         ))
 
         if modo == "Ajustar al original" and not hay_original:
@@ -985,6 +996,7 @@ def main_app():
                 momento_real = df_real["Mo_calc"]
             else:
                 momento_real = np.power(10, 1.5 * (df_real["Mw_EQ_Real"].astype(float) + 6.21))
+            hover_real = geologia.hover_geologia(geo, df_real["n_disparo_map"])
             if vista == "Magnitud del evento":
                 fig.add_trace(go.Scatter(
                     x=df_real["n_disparo_map"],
@@ -992,6 +1004,8 @@ def main_app():
                     mode="markers",
                     name="Original",
                     marker=dict(size=8, color="black", symbol="x"),
+                    text=hover_real,
+                    hovertemplate="%{text}<br>Original %{y:.3f}<extra>Original</extra>",
                 ))
             elif vista == "Momento":
                 fig.add_trace(go.Scatter(
@@ -1000,16 +1014,21 @@ def main_app():
                     mode="markers",
                     name="Original",
                     marker=dict(size=8, color="black", symbol="x"),
+                    text=hover_real,
+                    hovertemplate="%{text}<br>Original %{y:.3e}<extra>Original</extra>",
                 ))
             else:
                 acumulada_real = _serie_acumulada(df_real["n_disparo_map"], momento_real)
                 if not acumulada_real.empty:
+                    hover_real_acum = geologia.hover_geologia(geo, acumulada_real["n"])
                     fig.add_trace(go.Scatter(
                         x=acumulada_real["n"],
                         y=acumulada_real["mo"],
                         mode="lines",
                         name="Original",
                         line=dict(width=2.5, color="black"),
+                        text=hover_real_acum,
+                        hovertemplate="%{text}<br>Original acumulado %{y:.3e}<extra>Original</extra>",
                     ))
 
         if vista == "Magnitud del evento":
@@ -1022,11 +1041,27 @@ def main_app():
             yaxis_title=eje_y,
             yaxis_type="log" if vista == "Momento" else "linear",
             template="plotly_white",
-            height=520,
-            hovermode="x unified",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            height=600,
+            margin=dict(t=80),
+            hovermode="closest",
+            legend=dict(orientation="h", yanchor="bottom", y=1.08, xanchor="right", x=1),
         )
+        if zonas:
+            geologia.aplicar_fondo(fig, geo, zonas)
         st.plotly_chart(fig, use_container_width=True, key=f"grafico_{clave}")
+        if zonas:
+            st.caption(
+                "El fondo cambia cuando cambian el UCS o el módulo de Young del Excel. "
+                "GSI, litología, Poisson, blocosidad y agua se leen en la tabla: el GSI viene como rango y varía casi disparo a disparo, así que no corta la zona."
+            )
+            st.dataframe(
+                geologia.tabla_zonas(zonas),
+                hide_index=True,
+                use_container_width=True,
+                height=490,
+            )
+        elif isinstance(geo, pd.DataFrame) and not geo.empty:
+            st.caption("Este Excel no trae UCS ni módulo de Young, así que el gráfico queda sin zonas geológicas.")
 
 
     # ============================================================
@@ -1091,6 +1126,7 @@ def main_app():
                 columnas_limpias = [limpiar_nombre_columna(col) for col in df.columns]
                 columnas_unicas, duplicados = hacer_nombres_unicos(columnas_limpias)
                 df.columns = columnas_unicas
+                st.session_state["geologia"] = geologia.extraer(df)
                 
                 # Buscar columnas objetivo
                 columnas_encontradas = buscar_columnas(df, COLUMNAS_OBJETIVO)
