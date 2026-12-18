@@ -11,8 +11,11 @@ from datetime import datetime
 import numpy as np
 import plotly.graph_objects as go
 
-# IMPORTANTE: Se requiere instalar: pip install databricks-sql-connector plotly numpy openpyxl
-from databricks import sql as databricks_sql 
+# Databricks es opcional: la app local y la nube usan los modelos de este repo.
+try:
+    from databricks import sql as databricks_sql
+except ImportError:
+    databricks_sql = None 
 
 def _leer_env(path):
     datos = {}
@@ -380,6 +383,8 @@ def main_app():
         try:
             if not host or not token or not http_path:
                 return None, "Faltan credenciales (Host, Token o HTTP Path)"
+            if databricks_sql is None:
+                return None, "Falta el conector de Databricks en este entorno"
 
             server_hostname = host.replace("https://", "").replace("http://", "").rstrip("/")
 
